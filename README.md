@@ -50,19 +50,27 @@ glyph, so nothing is conveyed by colour alone (see
 
 ## Features
 
-- Procedural rooms-and-corridors dungeon, new layout every depth
-- Fog of war: visible area bright, remembered terrain dim, unseen blank
-- Monsters `r` rat, `g` goblin, `o` orc, `T` troll, `D` dragon — stronger
-  species and bigger packs as you descend; they hunt you when close
-- Bump combat, XP and levels, gold, score, permadeath
-- Loot: `!` healing potion, `$` gold, `)` short sword, `[` leather armour,
-  `?` scroll of mapping; stairs `>` to the next depth
+- Procedural rooms-and-corridors dungeon with doors (`+`/`/`), hidden traps (`^`),
+  healing springs (`~`), upstairs (`<`), and downstairs (`>`)
+- True raycast line-of-sight fog of war: walls and closed doors block sight;
+  visible area bright, remembered terrain dim, unseen blank
+- Nine classic monsters (`r` rat, `b` giant bat, `g` goblin, `k` kobold,
+  `s` skeleton, `o` orc, `w` wraith, `T` regenerating troll, `D` fire-breathing
+  dragon) that track you around corners and fight orthogonally or diagonally
+- Bump combat with critical hits, XP and levels, natural regen, safe rest (`R`),
+  permadeath, and a **classic quest**: claim the Amulet of Omarchy (`"`) on
+  Depth 10 and escape back up to Depth 1!
+- Tiered weapons (`)` dagger to runeblade), armour (`[` leather to dragon scale),
+  potions (`!` healing, greater healing, strength), and scrolls (`?` mapping,
+  teleportation, fireball)
+- Modal curses overlays for Help (`?`), Inventory (`i`), Message Log (`m`), and
+  an offline Hall of Fame (`H` / `--scores`)
 - Nice ANSI colours in curses and MUD mode, auto-disabled when output is
   not a TTY, with `--no-colour`, or when `NO_COLOR` is set
 - Deterministic `--seed` for repeatable dungeons and bug reports
 - Headless `--demo` and `--selftest` for CI and smoke tests
-- Omarchy plugin manifest (`manifest.json`, category **Games**) with a
-  `scripts/launch.sh` launcher
+- Omarchy plugin manifest (`manifest.json`, category **Games**) with
+  `BarWidget.qml` and `scripts/launch.sh`
 
 ## Install and run
 
@@ -109,10 +117,14 @@ variable is set (see [no-color.org](https://no-color.org)), when
 | `y` `u` `b` `n` | Move diagonally (NW / NE / SW / SE) |
 | *(move into a monster)* | Attack it |
 | `.` | Wait a turn |
-| `>` | Descend the stairs (stand on `>` first) |
-| `p` | Drink a healing potion |
-| `i` | Inventory and score |
-| `?` | Help |
+| `R` | Rest until healed (stops if a monster enters sight) |
+| `>` / `<` | Descend / ascend stairs |
+| `p` | Drink a potion |
+| `r` | Read a scroll |
+| `i` | Inventory & equipment overlay |
+| `m` | Recent message log overlay |
+| `H` | Hall of Fame (top 10 local runs) |
+| `?` | Help overlay |
 | `q` / `Esc` | Quit |
 
 ### MUD mode (`--mud`)
@@ -133,11 +145,13 @@ variable is set (see [no-color.org](https://no-color.org)), when
 
 | Glyph | Meaning | Glyph | Meaning |
 | --- | --- | --- | --- |
-| `@` | You | `!` | Healing potion |
+| `@` | You | `!` | Potions (healing / strength) |
 | `#` | Wall | `$` | Gold |
-| `.` | Floor | `)` | Short sword |
-| `>` | Stairs down | `[` | Leather armour |
-| `r` `g` `o` `T` `D` | Rat, goblin, orc, troll, dragon | `?` | Scroll of mapping |
+| `.` | Floor | `)` | Weapons (dagger to runeblade) |
+| `+` / `/` | Closed / open door | `[` | Armour (leather to dragon scale) |
+| `>` / `<` | Stairs down / up | `?` | Scrolls (mapping / teleport / fireball) |
+| `^` / `~` | Trap / healing spring | `"` | Amulet of Omarchy (Depth 10) |
+| `r b g k s o w T D` | Monsters (rat to dragon) | | |
 
 ## Accessibility
 

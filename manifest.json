@@ -1,1 +1,29 @@
-{"author":"Brian Ward","category":"Games","description":"ASCII roguelike dungeon hack with MUD mode: procedural dungeon, fog of war, monsters, loot, stairs and permadeath. Python standard library only.","entry":"scripts/launch.sh","exec":"scripts/launch.sh","homepage":"https://github.com/sumoward/omarchy-ascii-roguelike","icon":"@","id":"io.github.sumoward.ascii-roguelike","keywords":["roguelike","ascii","dungeon","mud","terminal","game"],"license":"MIT","name":"ASCII Roguelike","repository":"https://github.com/sumoward/omarchy-ascii-roguelike","requires":["python3"],"terminal":true,"version":"1.0.0"}
+{
+  "author": "Brian Ward",
+  "barWidget": {
+    "allowMultiple": false,
+    "category": "Games",
+    "defaultSection": "center",
+    "description": "Launch Omarchy ASCII Roguelike in a terminal.",
+    "displayName": "ASCII Roguelike"
+  },
+  "category": "Games",
+  "description": "Classic ASCII roguelike dungeon hack with line-of-sight fog of war, doors, traps, fountains, tiered gear, scrolls, Amulet quest, Hall of Fame, and MUD mode. Python standard library only.",
+  "entry": "scripts/launch.sh",
+  "entryPoints": {
+    "barWidget": "BarWidget.qml"
+  },
+  "exec": "scripts/launch.sh",
+  "homepage": "https://github.com/sumoward/omarchy-ascii-roguelike",
+  "icon": "@",
+  "id": "io.github.sumoward.ascii-roguelike",
+  "keywords": ["roguelike", "ascii", "dungeon", "mud", "terminal", "game"],
+  "kinds": ["bar-widget"],
+  "license": "MIT",
+  "name": "ASCII Roguelike",
+  "repository": "https://github.com/sumoward/omarchy-ascii-roguelike",
+  "requires": ["python3"],
+  "schemaVersion": 1,
+  "terminal": true,
+  "version": "1.1.0"
+}

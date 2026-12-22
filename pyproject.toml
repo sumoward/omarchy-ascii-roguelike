@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "omarchy-ascii-roguelike"
-version = "1.0.0"
+version = "1.1.0"
 description = "ASCII roguelike dungeon hack with MUD mode for Omarchy and any terminal. Python standard library only."
 readme = "README.md"
 requires-python = ">=3.10"

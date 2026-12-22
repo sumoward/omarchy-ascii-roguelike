@@ -3,13 +3,15 @@
 import io
 import os
 import sys
+import tempfile
 import unittest
+from pathlib import Path
 from unittest import mock
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
 import omarchy_rogue as rogue
-from omarchy_rogue import Ent, Game
+from omarchy_rogue import Ent, Game, HighScoreBoard
 
 
 class FakeTTY(io.StringIO):
@@ -20,7 +22,7 @@ class FakeTTY(io.StringIO):
 class TestGeneration(unittest.TestCase):
     def test_player_and_stairs_placed(self):
         g = Game(42)
-        self.assertIn(g.grid[g.py][g.px], ".>")
+        self.assertIn(g.grid[g.py][g.px], ".><")
         self.assertEqual(g.grid[g.sy][g.sx], ">")
         self.assertNotEqual((g.px, g.py), (g.sx, g.sy))
 
@@ -54,6 +56,17 @@ class TestFogAndRender(unittest.TestCase):
         before = len(g.seen)
         g.seen.update((x, y) for y in range(rogue.H) for x in range(rogue.W))
         self.assertGreater(len(g.seen), before)
+
+    def test_walls_block_line_of_sight(self):
+        g = Game(42)
+        g.grid = [["."] * rogue.W for _ in range(rogue.H)]
+        g.px, g.py = 10, 10
+        for y in range(5, 16):
+            g.grid[y][12] = "#"
+        g.seen = set()
+        g.update_seen()
+        self.assertIn((12, 10), g.visible)      # the wall itself is visible
+        self.assertNotIn((14, 10), g.visible)   # behind the wall is hidden
 
     def test_monsters_hidden_outside_sight(self):
         g = Game(42)
@@ -89,13 +102,15 @@ class TestColourPolicy(unittest.TestCase):
             self.assertFalse(rogue.should_colour(FakeTTY()))
 
     def test_dumb_term(self):
-        env = {k: v for k, v in os.environ.items() if k != "NO_COLOR"}
+        env = {k: v for k, v in os.environ.items() if k.upper() != "NO_COLOR"}
         env["TERM"] = "dumb"
         with mock.patch.dict(os.environ, env, clear=True):
             self.assertFalse(rogue.should_colour(FakeTTY()))
 
     def test_not_a_tty(self):
-        env = {k: v for k, v in os.environ.items() if k != "NO_COLOR"}
+        env = {k: v for k, v in os.environ.items()
+               if k.upper() not in ("NO_COLOR", "TERM")}
+        env["TERM"] = "xterm-256color"
         with mock.patch.dict(os.environ, env, clear=True):
             self.assertFalse(rogue.should_colour(io.StringIO()))
             self.assertTrue(rogue.should_colour(FakeTTY()))
@@ -116,8 +131,17 @@ class TestGameplay(unittest.TestCase):
         self.assertEqual(g.turn, turn)
         self.assertEqual((g.px, g.py), (1, 1))
 
+    def test_opening_closed_door(self):
+        g = Game(42)
+        g.monsters = []
+        g.traps = {}
+        g.grid[g.py][g.px + 1] = "+"
+        g.move(1, 0)
+        self.assertEqual(g.grid[g.py][g.px + 1], "/")
+
     def test_bump_attack_and_kill(self):
         g = Game(42)
+        g.traps = {}
         rat = Ent("r", "rat", 1, 0, 5, g.px + 1, g.py)
         g.grid[g.py][g.px + 1] = "."
         g.monsters = [rat]
@@ -127,9 +151,21 @@ class TestGameplay(unittest.TestCase):
         self.assertEqual(g.kills, 1)
         self.assertGreater(g.xp, xp)
 
+    def test_monster_attacks_diagonally(self):
+        g = Game(42)
+        g.php = 1
+        g.traps = {}
+        g.monsters = [Ent("D", "dragon", 40, 99, 200, g.px + 1, g.py + 1)]
+        for _ in range(50):
+            if g.dead:
+                break
+            g.wait()
+        self.assertTrue(g.dead)
+
     def test_pickup_gold_and_potion(self):
         g = Game(42)
         g.monsters = []
+        g.traps = {}
         g.grid[g.py][g.px + 1] = "."
         g.items = {(g.px + 1, g.py): ("$", "gold")}
         g.move(1, 0)
@@ -139,7 +175,7 @@ class TestGameplay(unittest.TestCase):
         g.move(1, 0)
         self.assertEqual(g.potions(), 1)
 
-    def test_sword_and_armour(self):
+    def test_sword_and_armour_upgrade_without_infinite_stacking(self):
         g = Game(42)
         atk, pmax, pdef = g.patk, g.pmax, g.pdef
         g.pickup(")", "short sword")
@@ -147,6 +183,11 @@ class TestGameplay(unittest.TestCase):
         self.assertEqual(g.patk, atk + 2)
         self.assertEqual(g.pmax, pmax + 4)
         self.assertEqual(g.pdef, pdef + 1)
+        # Picking up another short sword salvages gold instead of stacking attack infinitely.
+        gold_before = g.gold
+        g.pickup(")", "short sword")
+        self.assertEqual(g.patk, atk + 2)
+        self.assertGreater(g.gold, gold_before)
 
     def test_drink_heals_and_consumes_turn(self):
         g = Game(42)
@@ -165,7 +206,20 @@ class TestGameplay(unittest.TestCase):
         g.drink()
         self.assertEqual(g.php, 5)
 
-    def test_descend_only_on_stairs(self):
+    def test_scroll_of_fireball_and_teleport(self):
+        g = Game(42)
+        g.traps = {}
+        g.monsters = [Ent("r", "rat", 2, 0, 5, g.px + 1, g.py)]
+        g.grid[g.py][g.px + 1] = "."
+        g.update_seen()
+        g.inv.append("scroll of fireball")
+        g.read_scroll("fireball")
+        self.assertEqual(len(g.monsters), 0)
+        g.inv.append("scroll of teleportation")
+        g.read_scroll("teleport")
+        self.assertEqual(len(g.scrolls()), 0)
+
+    def test_descend_and_ascend_and_amulet_victory(self):
         g = Game(42)
         g.descend()
         self.assertEqual(g.depth, 1)
@@ -173,6 +227,16 @@ class TestGameplay(unittest.TestCase):
         g.descend()
         self.assertEqual(g.depth, 2)
         self.assertEqual(g.grid[g.sy][g.sx], ">")
+        self.assertEqual(g.grid[g.uy][g.ux], "<")
+        g.pickup('"', "Amulet of Omarchy")
+        self.assertTrue(g.has_amulet)
+        g.px, g.py = g.ux, g.uy
+        g.ascend()
+        self.assertEqual(g.depth, 1)
+        g.px, g.py = g.ux, g.uy
+        g.ascend()
+        self.assertTrue(g.won)
+        self.assertGreaterEqual(g.score(), 2000)
 
     def test_level_up(self):
         g = Game(42)
@@ -195,19 +259,30 @@ class TestGameplay(unittest.TestCase):
         self.assertTrue(g.dead)
         self.assertEqual(g.php, 0)
         pos = (g.px, g.py)
-        g.move(1, 0)  # dead players do not move
+        g.move(1, 0)
         self.assertEqual((g.px, g.py), pos)
 
-    def test_wait_advances_turn(self):
+    def test_wait_and_rest(self):
         g = Game(42)
         g.monsters = []
         g.wait()
         self.assertEqual(g.turn, 1)
+        g.php = 10
+        g.rest(max_turns=10)
+        self.assertGreater(g.php, 10)
 
-    def test_describe(self):
-        text = Game(42).describe()
+    def test_describe_and_high_scores(self):
+        g = Game(42)
+        text = g.describe()
         self.assertIn("Depth 1", text)
         self.assertIn("HP", text)
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "scores.json"
+            board = HighScoreBoard.load(path)
+            self.assertTrue(board.record(g, path))
+            reloaded = HighScoreBoard.load(path)
+            self.assertEqual(len(reloaded.entries), 1)
+            self.assertIn("Hall of Fame", reloaded.format_table())
 
 
 class TestHeadlessModes(unittest.TestCase):
