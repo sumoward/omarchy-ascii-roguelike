@@ -176,3 +176,11 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) and the
 ## Licence
 
 MIT — see [LICENSE](LICENSE). Copyright (c) 2026 Brian Ward.
+
+
+## Install and remove
+
+```sh
+omarchy plugin add https://github.com/sumoward/omarchy-ascii-roguelike.git --enable
+omarchy plugin remove io.github.sumoward.ascii-roguelike
+```
