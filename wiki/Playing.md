@@ -1,92 +1,92 @@
 # Playing
 
-## The goal
+## The quest
 
-Descend. Each depth is a fresh procedurally generated dungeon of rooms and
-corridors. Find the stairs `>`, stand on them, and go down (`>` key, or
-`down` in MUD mode). Every depth has more monsters, and stronger species
-join the pack. There is no final depth and no winning — only how deep you
-get, how much gold you grab, and your final score when permadeath claims
-you. There are no saves.
+Descend through procedurally generated dungeons of rooms, corridors, closed
+doors (`+`), hidden traps (`^`), and healing springs (`~`). On **Depth 10**,
+claim the **Amulet of Omarchy (`"`)**, then climb back up the stairs (`<`) to
+Depth 1 and ascend into daylight for a **Grand Victory** (+2,000 bonus score) —
+or keep descending deeper for endless glory. Death is permanent: no saves, no
+reloads, just your entry in the local Hall of Fame.
 
-## Fog of war
+## Line-of-sight fog of war
 
-You can only see a short radius around `@`. Terrain you have seen before
-stays on the map dimmed, but monsters and loot are only shown while they
-are actually in sight — a remembered corridor may not be empty any more.
-A scroll of mapping `?` reveals the whole level's terrain.
+True Bresenham raycast line-of-sight hides everything behind solid walls (`#`)
+and closed doors (`+`). Walk into a closed door to push it open (`/`). Terrain
+you have seen stays dimmed on the map, while monsters and loot are shown only
+when currently in sight. A **scroll of mapping (`?`)** reveals the entire level
+and every hidden trap on it.
 
 ## Controls
 
-### Rogue mode
+### Rogue mode (curses)
 
 | Key | Action |
 | --- | --- |
 | `h` `j` `k` `l` / arrows | Move left / down / up / right |
 | `y` `u` `b` `n` | Diagonals NW / NE / SW / SE |
-| move into a monster | Attack it |
+| move into `+` or monster | Open door / attack monster |
 | `.` | Wait a turn |
-| `>` | Descend stairs |
-| `p` | Drink a healing potion (+10 HP, takes a turn) |
-| `i` | Inventory and score |
-| `?` | Help |
+| `R` | Rest up to 10 turns until healed (stops immediately if a monster appears) |
+| `>` / `<` | Descend / ascend stairs |
+| `p` | Drink a potion (healing, greater healing, or strength) |
+| `r` | Read a scroll (teleportation or fireball) |
+| `i` | Inventory & equipment overlay |
+| `m` | Recent message log overlay |
+| `H` | Hall of Fame overlay (top 10 local runs) |
+| `?` | Help overlay |
 | `q` / `Esc` | Quit |
 
-Blocked moves (walking into a wall) cost no turn, so bumping around is
-safe. Everything else — moving, attacking, waiting, drinking — gives the
-monsters a turn.
+Blocked moves (walking into stone) cost no turn. Moving, opening doors,
+attacking, waiting, drinking, and reading all give monsters a turn. You also
+regenerate +1 HP naturally every 8 turns while unhurt.
 
 ### MUD mode (`--mud`)
 
-Typed commands: `look`, `map`, `north`/`south`/`east`/`west` (`n`/`s`/`e`/`w`),
-`ne`/`nw`/`se`/`sw`, `attack`, `down`, `drink`, `inventory`, `score`,
-`wait`, `help`, `quit`. `look` also prints a text description of your
-position, health, nearby monsters and inventory — handy with a screen
-reader.
+Typed commands: `look` (`l`), `map`, `north`/`south`/`east`/`west`
+(`n`/`s`/`e`/`w`), `ne`/`nw`/`se`/`sw`, `attack` (`a`), `down` (`>`),
+`up` (`<`), `drink` (`p`), `read <scroll>` (`r`), `rest`, `wait` (`.`),
+`inventory` (`i`), `score`, `scores`, `help` (`?`), `quit` (`q`).
 
 ## Monsters
 
 | Glyph | Monster | Notes |
 | --- | --- | --- |
-| `r` | Rat | Weak, common on depth 1 |
-| `g` | Goblin | A fair fight early on |
-| `o` | Orc | Hits hard; bring a sword |
-| `T` | Troll | Big bag of hit points |
-| `D` | Dragon | Run, unless you are very well equipped |
+| `r` | Rat | Weak, common on early depths |
+| `b` | Giant bat | Flutters erratically when alerted |
+| `g` | Goblin | Scrappy early-depth fighter |
+| `k` | Kobold | Tougher corridor hunter |
+| `s` | Skeleton | Sturdy mid-depth undead |
+| `o` | Orc | Hits hard; bring upgraded weapons |
+| `w` | Wraith | Dangerous deep-dungeon spirit |
+| `T` | Troll | Regenerates +1 HP every 3 turns |
+| `D` | Dragon | Boss monster that breathes fire at short range |
 
-Monsters wander towards you when you come within a few cells and attack
-when adjacent. Killing them earns XP; levelling up fully heals you and
-raises attack and max HP.
+Monsters attack both orthogonally and diagonally, and remember your last seen
+position briefly to pursue you around corners.
 
-## Loot
+## Equipment & Loot
 
 | Glyph | Item | Effect |
 | --- | --- | --- |
-| `!` | Healing potion | Carried; drink with `p` for +10 HP |
-| `$` | Gold | Score |
-| `)` | Short sword | Attack +2, immediately |
-| `[` | Leather armour | Max HP +4 and defence +1, immediately |
-| `?` | Scroll of mapping | Reveals the whole level |
+| `)` | Weapons (`dagger` → `short sword` → `long sword` → `battle axe` → `runeblade`) | Auto-equips upgrades (+1 to +8 Atk); weaker finds salvage for gold |
+| `[` | Armour (`leather` → `chain mail` → `plate mail` → `dragon scale`) | Auto-equips upgrades (+1 to +6 Def, +4 to +16 Max HP) |
+| `!` | Potions | `healing` (+10 HP), `greater healing` (+22 HP), `strength` (+1 permanent Atk) |
+| `?` | Scrolls | `mapping` (reveals floor & traps), `teleportation`, `fireball` (blasts visible foes) |
+| `$` | Gold | Adds to score |
+| `~` | Healing spring | Walk onto it to heal +6 HP once |
+| `"` | Amulet of Omarchy | Found on Depth 10; carry back up to Depth 1 to win |
 
 ## Tactics
 
-- Fight in doorways and corridors so only one monster can reach you.
-- Drink potions *before* you are nearly dead — drinking takes a turn and
-  monsters hit you while you do it.
-- You do not have to kill everything. The stairs are the objective; a
-  dragon guarding a corridor is a sign to find another corridor.
-- Diagonal movement (`yubn`) is a full move — use it to break contact.
+- Fight in doorways (`/`), where only one or two enemies can press you at once.
+- Drink potions *before* dropping low — drinking takes a turn.
+- Keep a **scroll of teleportation** for emergency escapes from dragons or trolls.
+- Use `R` in cleared rooms to heal safely between fights.
 
-## Colour and accessibility
+## Colour, accessibility & Hall of Fame
 
-Colours are on by default in a terminal and off automatically when output
-is piped, `TERM=dumb`, `NO_COLOR` is set, or you pass `--no-colour`.
-`--colour` forces them on. Colour never carries information on its own:
-glyphs, the status line and the message log say everything in text. See
-`ACCESSIBILITY.md` in the repository.
-
-## Seeds
-
-`--seed N` makes the dungeon and combat deterministic — the same seed
-always gives the same game. Share a seed to challenge a friend to the same
-dungeon, and include it in bug reports.
+Colours are on by default in a terminal and off automatically when output is
+piped, `TERM=dumb`, `NO_COLOR` is set, or `--no-colour` is passed. Completed
+runs are saved locally to `~/.local/share/omarchy-rogue/scores.json` (view via
+`H` or `--scores`; disable with `--no-save`).

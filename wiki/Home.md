@@ -1,19 +1,21 @@
 # Omarchy ASCII Roguelike — Wiki
 
-Welcome to the wiki for **Omarchy ASCII Roguelike**, a dependency-free
-ASCII dungeon hack (with a line-based MUD mode) written in pure Python 3
-standard library.
+Welcome to the wiki for **Omarchy ASCII Roguelike**, a classic,
+dependency-free ASCII dungeon hack (with a line-based MUD mode) written in
+pure Python 3 standard library.
 
-You are `@`. Somewhere below is a dragon `D`. Between you: fog of war,
-rats, goblins, orcs, trolls, gold, potions, swords, armour, scrolls, and
-the stairs `>` down to the next, harder depth. Death is permanent.
+You are `@`. Somewhere below on Depth 10 lies the **Amulet of Omarchy (`"`)**.
+Between you: true line-of-sight fog of war, closed doors (`+`), hidden traps
+(`^`), healing springs (`~`), nine monster species from rats to fire-breathing
+dragons, tiered weapons and armour, potions, scrolls, and stairs (`>` / `<`).
+Death is permanent.
 
 ## Pages
 
-- **[Playing](Playing.md)** — controls, glyphs, monsters, loot, tactics,
-  colour and accessibility options.
-- **[Development](Development.md)** — code layout, running tests, the
-  headless demo/selftest, seeds, and how to contribute.
+- **[Playing](Playing.md)** — controls, Amulet quest, glyphs, monsters, loot,
+  tactics, Hall of Fame, and accessibility options.
+- **[Development](Development.md)** — code layout, raycast LOS architecture,
+  running tests, headless demo/selftest, seeds, and contributing.
 
 ## Quick start
 
@@ -23,6 +25,7 @@ cd omarchy-ascii-roguelike
 python3 omarchy_rogue.py            # curses roguelike
 python3 omarchy_rogue.py --mud      # MUD mode
 python3 omarchy_rogue.py --seed 42  # deterministic dungeon
+python3 omarchy_rogue.py --scores   # view local Hall of Fame
 ```
 
 Requires Python 3.10+. No dependencies, nothing to install.
