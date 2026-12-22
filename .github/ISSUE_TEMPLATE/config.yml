@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Wiki — Playing
+    url: https://github.com/sumoward/omarchy-ascii-roguelike/wiki/Playing
+    about: Controls, glyphs, monsters and tactics before opening an issue

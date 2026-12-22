@@ -1,0 +1,50 @@
+# Accessibility
+
+Omarchy ASCII Roguelike is designed so that **colour is never the only way
+information is conveyed**, and so the whole game can be played as plain
+text.
+
+## No colour-only information
+
+- Every entity has a unique ASCII glyph: `@` you, `#` wall, `.` floor,
+  `>` stairs, `!` potion, `$` gold, `)` sword, `[` armour, `?` scroll,
+  and `r`/`g`/`o`/`T`/`D` for monsters. Colour only reinforces the glyph.
+- Health, depth, gold, potions and turn are numbers in the status line,
+  not just a coloured bar. Low health turns the status line red *and* the
+  HP figure itself tells the story.
+- Combat, pickups, level-ups and death are all described in the message
+  log in words ("The goblin hits you for 1", "Picked up 17 gold").
+
+## Turning colour off
+
+Colour is disabled automatically when:
+
+- you pass `--no-colour` (or `--no-color`),
+- the `NO_COLOR` environment variable is set, per
+  [no-color.org](https://no-color.org),
+- output is not a TTY (piped, redirected, captured), or
+- `TERM=dumb`.
+
+`--colour` forces colour back on if you want it in a pipe. The monochrome
+game is fully playable — fog of war still works, because unseen cells are
+blank and remembered terrain uses the same glyphs.
+
+## Screen readers and plain terminals
+
+MUD mode (`python3 omarchy_rogue.py --mud`) is entirely line-based: typed
+commands (`look`, `north`, `attack`, `drink`, `inventory`, `help`) and
+plain-text replies, including a spoken-style description of your position,
+health, nearby monsters and inventory. No cursor addressing, no colour
+requirement, nothing that needs a graphical terminal.
+
+## Keyboard
+
+All input is keyboard-only, with both `hjkl` and arrow keys, `yubn`
+diagonals, and single-key actions. There are no timed inputs, no mouse
+requirement, and no key chords. Blocked moves cost no turn, so exploratory
+key presses are forgiving.
+
+## Feedback
+
+Accessibility problems are bugs. Please open an issue describing your
+setup (terminal, screen reader, colour settings) and what got in the way.

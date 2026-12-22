@@ -1,0 +1,35 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "omarchy-ascii-roguelike"
+version = "1.0.0"
+description = "ASCII roguelike dungeon hack with MUD mode for Omarchy and any terminal. Python standard library only."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [
+    { name = "Brian Ward", email = "brian.g.ward@gmail.com" },
+]
+keywords = ["roguelike", "ascii", "terminal", "game", "omarchy", "mud", "curses"]
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Environment :: Console :: Curses",
+    "Intended Audience :: End Users/Desktop",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3",
+    "Topic :: Games/Entertainment :: Role-Playing",
+]
+
+[project.urls]
+Homepage = "https://github.com/sumoward/omarchy-ascii-roguelike"
+Repository = "https://github.com/sumoward/omarchy-ascii-roguelike"
+Issues = "https://github.com/sumoward/omarchy-ascii-roguelike/issues"
+
+[project.scripts]
+omarchy-rogue = "omarchy_rogue:main"
+
+[tool.setuptools]
+py-modules = ["omarchy_rogue"]
