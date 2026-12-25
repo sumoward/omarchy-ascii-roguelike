@@ -1,12 +1,21 @@
 """Unit tests for omarchy_rogue.  Run: python3 -m unittest discover -s tests -v"""
 
 import io
+import json
 import os
+import shutil
+import stat
+import subprocess
 import sys
 import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
+
+try:
+    import curses
+except ImportError:
+    curses = None
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
@@ -47,6 +56,13 @@ class TestGeneration(unittest.TestCase):
             g = Game(seed)
             self.assertGreaterEqual(len(g.rooms), 3)
             self.assertEqual(g.depth, 1)
+
+    def test_endless_depth_keeps_dragons_and_room_for_the_amulet(self):
+        g = Game(42)
+        g.depth = 200
+        g.new_level()
+        self.assertEqual({m.ch for m in g.monsters}, {"D"})
+        self.assertIn(('"', "Amulet of Omarchy"), g.items.values())
 
 
 class TestFogAndRender(unittest.TestCase):
@@ -206,6 +222,19 @@ class TestGameplay(unittest.TestCase):
         g.drink()
         self.assertEqual(g.php, 5)
 
+    def test_drink_at_full_health_preserves_healing_potions(self):
+        g = Game(42)
+        g.monsters = []
+        g.inv.append("healing potion")
+        g.drink()
+        self.assertEqual(g.turn, 0)
+        self.assertEqual(g.inv, ["healing potion"])
+        g.inv.append("potion of strength")
+        g.drink()
+        self.assertEqual(g.turn, 1)
+        self.assertEqual(g.patk, 4)
+        self.assertEqual(g.inv, ["healing potion"])
+
     def test_scroll_of_fireball_and_teleport(self):
         g = Game(42)
         g.traps = {}
@@ -218,6 +247,14 @@ class TestGameplay(unittest.TestCase):
         g.inv.append("scroll of teleportation")
         g.read_scroll("teleport")
         self.assertEqual(len(g.scrolls()), 0)
+
+    def test_unknown_scroll_does_not_spend_an_item_or_turn(self):
+        g = Game(42)
+        g.inv.append("scroll of fireball")
+        g.read_scroll("teleport")
+        self.assertEqual(g.turn, 0)
+        self.assertEqual(g.inv, ["scroll of fireball"])
+        self.assertIn("No matching scroll", g.log[-1])
 
     def test_descend_and_ascend_and_amulet_victory(self):
         g = Game(42)
@@ -283,6 +320,147 @@ class TestGameplay(unittest.TestCase):
             reloaded = HighScoreBoard.load(path)
             self.assertEqual(len(reloaded.entries), 1)
             self.assertIn("Hall of Fame", reloaded.format_table())
+
+
+class TestHighScores(unittest.TestCase):
+    def test_invalid_rows_are_skipped_and_valid_runs_are_ranked(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "scores.json"
+            board = HighScoreBoard()
+            g = Game(42)
+            self.assertTrue(board.record(g, path))
+            entry = board.entries[0]
+            path.write_text(json.dumps([
+                None, {**entry, "score": "oops"}, {**entry, "cause": "bad\nrow"},
+                *[{**entry, "score": 1, "turns": turns} for turns in range(11, 0, -1)],
+            ]), encoding="utf-8")
+            board = HighScoreBoard.load(path)
+            self.assertEqual([row["turns"] for row in board.entries], list(range(1, 11)))
+            self.assertIn("Retired", board.format_table())
+            self.assertNotIn("bad", board.format_table())
+            self.assertTrue(board.record(g, path))
+
+    def test_failed_replacement_keeps_the_previous_file(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "scores.json"
+            existing = b"[]\n"
+            path.write_bytes(existing)
+            board = HighScoreBoard.load(path)
+            with mock.patch.object(Path, "replace", side_effect=OSError):
+                self.assertFalse(board.record(Game(42), path))
+            self.assertEqual(path.read_bytes(), existing)
+            self.assertEqual(list(Path(tmp).iterdir()), [path])
+
+    @unittest.skipUnless(os.name == "posix", "POSIX permissions")
+    def test_new_scores_file_is_private(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "scores.json"
+            self.assertTrue(HighScoreBoard().record(Game(42), path))
+            self.assertEqual(stat.S_IMODE(path.stat().st_mode), 0o600)
+
+    def test_relative_xdg_data_home_is_ignored(self):
+        with mock.patch.dict(os.environ, {"XDG_DATA_HOME": "relative"}):
+            self.assertEqual(
+                rogue.default_scores_path(),
+                Path.home() / ".local/share/omarchy-rogue/scores.json",
+            )
+
+
+class TestTerminalModes(unittest.TestCase):
+    def test_redirected_output_and_dumb_terminal_use_mud(self):
+        for term, output in (("xterm", io.StringIO()), ("dumb", FakeTTY())):
+            with (
+                self.subTest(term=term),
+                mock.patch.dict(os.environ, {"TERM": term}),
+                mock.patch("sys.stdin", FakeTTY("quit\n")),
+                mock.patch("sys.stdout", output),
+                mock.patch.object(rogue, "rogue") as fullscreen,
+            ):
+                self.assertEqual(rogue.main(["--no-save"]), 0)
+                fullscreen.assert_not_called()
+                self.assertIn("OMARCHY MUD", output.getvalue())
+
+    @unittest.skipIf(curses is None, "curses not installed")
+    def test_unknown_terminfo_uses_mud(self):
+        with (
+            mock.patch("curses.setupterm", side_effect=curses.error),
+            mock.patch.object(rogue, "mud") as text_mode,
+            mock.patch("sys.stdout", new=io.StringIO()),
+        ):
+            g = Game(42)
+            rogue.rogue(g, save_scores=False)
+        text_mode.assert_called_once_with(g, save_scores=False)
+
+    @unittest.skipIf(curses is None, "curses not installed")
+    def test_small_terminal_clips_output_and_pauses_game_until_resize(self):
+        screen = mock.Mock()
+        screen.getmaxyx.side_effect = [(2, 8), (2, 8), (30, 60), (30, 60)]
+        screen.getch.side_effect = [ord("."), curses.KEY_RESIZE, ord("."), ord("q")]
+        g = Game(42)
+        g.monsters = []
+        with (
+            mock.patch("curses.setupterm"),
+            mock.patch("curses.curs_set", side_effect=curses.error),
+            mock.patch("curses.wrapper", side_effect=lambda run: run(screen)),
+        ):
+            rogue.rogue(g, save_scores=False)
+        first, second = screen.addstr.call_args_list[:2]
+        self.assertLess(len(first.args[2]), 8)
+        self.assertLess(len(second.args[2]), 8)
+        self.assertEqual(g.turn, 1)
+        self.assertTrue(any("Turn 1" in call.args[2] for call in screen.addstr.call_args_list))
+
+    @unittest.skipIf(curses is None, "curses not installed")
+    def test_overlay_scrolls_to_lines_below_the_initial_screen(self):
+        screen = mock.Mock()
+        screen.getmaxyx.return_value = 5, 60
+        screen.getch.side_effect = [curses.KEY_DOWN, curses.KEY_RESIZE, ord("q")]
+        rogue._show_overlay(screen, "Inventory", ["one", "two", "three"], curses)
+        self.assertIn(mock.call(3, 0, "three"), screen.addstr.call_args_list)
+
+    def test_mud_prints_drink_feedback_and_accepts_named_scroll_alias(self):
+        g = Game(42)
+        g.monsters = []
+        g.php = 5
+        g.inv = ["healing potion", "scroll of fireball", "scroll of teleportation"]
+        with (
+            mock.patch("sys.stdin", new=io.StringIO("drink\nr teleport\nquit\n")),
+            mock.patch("sys.stdout", new=io.StringIO()) as out,
+        ):
+            rogue.mud(g, save_scores=False)
+        self.assertIn("Healed 10 HP", out.getvalue())
+        self.assertIn("blink across the dungeon", out.getvalue())
+        self.assertEqual(g.inv, ["scroll of fireball"])
+
+
+@unittest.skipUnless(os.name == "posix", "POSIX launcher")
+class TestLauncher(unittest.TestCase):
+    launcher = Path(__file__).resolve().parents[1] / "scripts" / "launch.sh"
+
+    def test_headless_scores_does_not_need_an_emulator(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            result = subprocess.run(
+                [self.launcher, "--scores"], capture_output=True, text=True, check=True,
+                env=dict(os.environ, PATH="/usr/bin:/bin", PYTHON=sys.executable,
+                         XDG_DATA_HOME=tmp),
+            )
+        self.assertIn("No runs recorded yet", result.stdout)
+
+    def test_wezterm_receives_its_start_subcommand_and_game_arguments(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "dirname").symlink_to(shutil.which("dirname"))
+            term = root / "wezterm"
+            term.write_text("#!/bin/sh\nprintf '%s\\n' \"$@\"\n", encoding="utf-8")
+            term.chmod(0o700)
+            result = subprocess.run(
+                [self.launcher, "--seed", "42"], capture_output=True, text=True, check=True,
+                env=dict(os.environ, PATH=tmp, PYTHON=sys.executable),
+            )
+        start, separator, python, game, *args = result.stdout.splitlines()
+        self.assertEqual([start, separator, python], ["start", "--", sys.executable])
+        self.assertEqual(Path(game).resolve(), self.launcher.parents[1] / "omarchy_rogue.py")
+        self.assertEqual(args, ["--seed", "42"])
 
 
 class TestHeadlessModes(unittest.TestCase):

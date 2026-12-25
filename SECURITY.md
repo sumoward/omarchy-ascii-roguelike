@@ -1,13 +1,14 @@
 # Security Policy
 
 Omarchy ASCII Roguelike is a local, single-player terminal game. It makes
-no network connections, reads no files beyond its own code, stores no data,
-and has no third-party dependencies — so the attack surface is about as
-small as software gets.
+no network connections during play and has no third-party Python dependencies.
+The only game data it persists is the optional local Hall of Fame JSON file;
+it contains scores, outcomes, and seeds, not saved games. Use `--no-save`
+to play without writing scores.
 
 ## Supported versions
 
-Only the latest release on `main` is supported.
+Only the latest release is supported.
 
 ## Reporting a vulnerability
 

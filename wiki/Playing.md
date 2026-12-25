@@ -39,13 +39,18 @@ and every hidden trap on it.
 
 Blocked moves (walking into stone) cost no turn. Moving, opening doors,
 attacking, waiting, drinking, and reading all give monsters a turn. You also
-regenerate +1 HP naturally every 8 turns while unhurt.
+regenerate +1 HP naturally every 8 turns if you have not recently been hit.
+At full HP, `p` uses a strength potion if available and otherwise saves your
+healing potions. Mapping scrolls activate on pickup.
+
+Fullscreen play pauses if the terminal is smaller than 60 columns × 30 rows.
+Use Up/Down to scroll in overlays and any other key to return.
 
 ### MUD mode (`--mud`)
 
 Typed commands: `look` (`l`), `map`, `north`/`south`/`east`/`west`
 (`n`/`s`/`e`/`w`), `ne`/`nw`/`se`/`sw`, `attack` (`a`), `down` (`>`),
-`up` (`<`), `drink` (`p`), `read <scroll>` (`r`), `rest`, `wait` (`.`),
+`up` (`<`), `drink` (`p`), `read [scroll]` (`r [scroll]`), `rest`, `wait` (`.`),
 `inventory` (`i`), `score`, `scores`, `help` (`?`), `quit` (`q`).
 
 ## Monsters
@@ -88,5 +93,6 @@ position briefly to pursue you around corners.
 
 Colours are on by default in a terminal and off automatically when output is
 piped, `TERM=dumb`, `NO_COLOR` is set, or `--no-colour` is passed. Completed
-runs are saved locally to `~/.local/share/omarchy-rogue/scores.json` (view via
-`H` or `--scores`; disable with `--no-save`).
+runs are saved locally to `$XDG_DATA_HOME/omarchy-rogue/scores.json` (default:
+`~/.local/share/omarchy-rogue/scores.json`). View them via `H` or `--scores`;
+disable recording with `--no-save`.

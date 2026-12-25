@@ -12,13 +12,14 @@ Item {
         anchors.fill: parent
         implicitWidth: label.implicitWidth + 18
         radius: 6
-        color: mouseArea.containsMouse ? "#313244" : "transparent"
+        color: mouseArea.containsMouse ? "#782445" : "transparent"
 
         Text {
             id: label
             anchors.centerIn: parent
             text: "@ Rogue"
-            color: "#f9e2af"
+            color: "#fff1e5"
+            font.family: "serif"
             font.pixelSize: 13
             font.bold: true
         }
@@ -28,10 +29,11 @@ Item {
             anchors.fill: parent
             hoverEnabled: true
             cursorShape: Qt.PointingHandCursor
-            onClicked: Quickshell.execDetached([
-                "bash", "-lc",
-                "exec \"$HOME/.config/omarchy/plugins/io.github.sumoward.ascii-roguelike/scripts/launch.sh\""
-            ])
+            onClicked: {
+                const launcher = Qt.resolvedUrl("scripts/launch.sh").toString()
+                if (launcher.startsWith("file:///"))
+                    Quickshell.execDetached([decodeURIComponent(launcher.slice(7))])
+            }
         }
     }
 }

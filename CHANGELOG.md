@@ -6,6 +6,23 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fixed
+
+- Ignore invalid Hall of Fame rows, keep scores private, and replace the score
+  file atomically instead of overwriting it in place.
+- Pause play in undersized terminals, wrap status and messages, and use MUD
+  mode when fullscreen play is unavailable.
+- Preserve healing potions at full HP and reject unknown scroll names without
+  using an item or spending a turn.
+- Keep dragons at endgame depths and reserve room for the unclaimed Amulet
+  before spawning monsters.
+- Resolve the bar launcher's script relative to the widget. Run `--scores`
+  without opening a new window and pass the correct arguments to WezTerm.
+
+### Added
+
+- Keyboard scrolling in curses overlays.
+
 ## [1.1.0] - 2026-12-22
 
 ### Fixed

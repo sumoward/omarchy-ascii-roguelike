@@ -15,8 +15,9 @@ fi
 # Headless / line-based modes need no terminal emulator.
 for arg in "$@"; do
     case "$arg" in
-        --demo|--selftest|--help|--version|--mud)
+        --demo|--selftest|-h|--help|--version|--mud|--scores)
             exec "$PYTHON" "$GAME" "$@" ;;
+        --) break ;;
     esac
 done
 
@@ -25,6 +26,7 @@ for term in alacritty foot kitty ghostty wezterm gnome-terminal konsole xterm; d
     if command -v "$term" >/dev/null 2>&1; then
         case "$term" in
             gnome-terminal) exec "$term" -- "$PYTHON" "$GAME" "$@" ;;
+            wezterm)        exec "$term" start -- "$PYTHON" "$GAME" "$@" ;;
             *)              exec "$term" -e "$PYTHON" "$GAME" "$@" ;;
         esac
     fi
