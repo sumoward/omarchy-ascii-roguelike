@@ -17,7 +17,7 @@ text.
 
 ## Turning colour off
 
-Colour is disabled automatically when:
+Colour is disabled when:
 
 - you pass `--no-colour` (or `--no-color`),
 - the `NO_COLOR` environment variable is set, per
@@ -25,9 +25,10 @@ Colour is disabled automatically when:
 - output is not a TTY (piped, redirected, captured), or
 - `TERM=dumb`.
 
-`--colour` forces colour back on if you want it in a pipe. The monochrome
-game is fully playable — fog of war still works, because unseen cells are
-blank and remembered terrain uses the same glyphs.
+`--colour` overrides the environment and TTY defaults (for example, in a
+pipe), but not `--no-colour`. In monochrome, unseen cells remain blank
+and monsters and loot only appear when in sight. In plain-text MUD
+maps, visible and remembered terrain use the same glyphs with no dimming.
 
 ## Screen readers and plain terminals
 
@@ -37,7 +38,8 @@ plain-text replies, including a spoken-style description of your position,
 health, nearby monsters and inventory. No cursor addressing, no colour
 requirement, nothing that needs a graphical terminal.
 MUD mode also starts automatically if fullscreen curses is not available,
-including when input or output is redirected or `TERM=dumb`.
+including when input or output is redirected, `TERM` is unset, empty or
+`dumb`, or terminal capabilities cannot be loaded.
 
 ## Keyboard
 
@@ -47,8 +49,8 @@ requirement, and no key chords. Blocked moves cost no turn, so exploratory
 key presses are forgiving.
 
 Fullscreen play pauses below 60 columns × 30 rows. Resize to resume, or
-press `q` to quit. Use Up/Down to scroll overlays (help, inventory, message
-log, and scores) and any other key to return.
+press `q` or `Esc` to quit. Use Up/Down to scroll overlays (help,
+inventory, message log, and scores) and any other key to return.
 
 ## Feedback
 
