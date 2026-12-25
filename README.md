@@ -59,14 +59,14 @@ glyph, so nothing is conveyed by colour alone (see
   dragon) that track you around corners and fight orthogonally or diagonally
 - Bump combat with critical hits, XP and levels, natural regen, safe rest (`R`),
   permadeath, and a **classic quest**: claim the Amulet of Omarchy (`"`) on
-  Depth 10 and escape back up to Depth 1!
+  Depth 10 or deeper and ascend out of Depth 1 to win. Floors are regenerated
+  each time you change depth, including on the way back up.
 - Tiered weapons (`)` dagger to runeblade), armour (`[` leather to dragon scale),
   potions (`!` healing, greater healing, strength), and scrolls (`?` mapping,
   teleportation, fireball)
 - Modal curses overlays for Help (`?`), Inventory (`i`), Message Log (`m`), and
   an offline Hall of Fame (`H` / `--scores`)
-- Nice ANSI colours in curses and MUD mode, auto-disabled when output is
-  not a TTY, with `--no-colour`, or when `NO_COLOR` is set
+- Optional colour in both curses and MUD mode
 - Deterministic `--seed` for repeatable dungeons and bug reports
 - Headless `--demo` and `--selftest` for CI and smoke tests
 - Omarchy plugin manifest (`manifest.json`, category **Games**) with
@@ -95,6 +95,7 @@ omarchy-rogue --help
 
 | Option | Effect |
 | --- | --- |
+| `-h` / `--help` | Print command-line help |
 | `--mud` | Line-based MUD mode instead of curses |
 | `--seed N` | Deterministic dungeon and combat from seed `N` |
 | `--scores` | Show the local Hall of Fame and exit |
@@ -105,16 +106,19 @@ omarchy-rogue --help
 | `--selftest` | Run built-in sanity checks, then exit |
 | `--version` | Print version |
 
-Colour is also disabled automatically when the `NO_COLOR` environment
-variable is set (see [no-color.org](https://no-color.org)), when
-`TERM=dumb`, or when output is piped or redirected. The game switches to
-MUD mode if curses is unavailable or either input or output is not a TTY.
-Fullscreen play needs at least **60 columns × 30 rows**; play pauses when
-the window is smaller.
+By default, colour is disabled when `NO_COLOR` is set (see
+[no-color.org](https://no-color.org)), `TERM=dumb`, or output is not a TTY.
+`--colour` overrides those defaults, but `--no-colour` takes precedence.
+The game falls back to MUD mode if either input or output is not a TTY,
+`TERM` is unset, empty or `dumb`, or curses or terminal capabilities are
+unavailable. Fullscreen play needs at least **60 columns × 30 rows**; play
+pauses below that size. Resize to resume, or press `q` / `Esc` to quit.
 
 Scores are stored offline at `$XDG_DATA_HOME/omarchy-rogue/scores.json` if
 `XDG_DATA_HOME` is absolute, or at
-`~/.local/share/omarchy-rogue/scores.json` otherwise. There are no saved games.
+`~/.local/share/omarchy-rogue/scores.json` otherwise. The board keeps the
+top 10 runs, breaking score ties in favour of fewer turns. Quitting after
+at least one turn can also record a run. There are no saved games.
 
 ## Controls
 
@@ -124,7 +128,7 @@ Scores are stored offline at `$XDG_DATA_HOME/omarchy-rogue/scores.json` if
 | --- | --- |
 | `h` `j` `k` `l` / arrow keys | Move left / down / up / right |
 | `y` `u` `b` `n` | Move diagonally (NW / NE / SW / SE) |
-| *(move into a monster)* | Attack it |
+| *(move into a closed door or monster)* | Open the door / attack the monster |
 | `.` | Wait a turn |
 | `R` | Rest up to 10 turns (stops when healed or a monster enters sight) |
 | `>` / `<` | Descend / ascend stairs |
@@ -136,9 +140,10 @@ Scores are stored offline at `$XDG_DATA_HOME/omarchy-rogue/scores.json` if
 | `?` | Help overlay |
 | `q` / `Esc` | Quit |
 
-In overlays, use Up/Down to scroll and any other key to return. Mapping
-scrolls activate on pickup; `r` reads the first scroll in your pack.
-At full HP, `p` saves your healing potions and uses a strength potion if available.
+In overlays, use Up/Down to scroll and any other key to return. The message
+log opens at the newest entries. Mapping scrolls activate on pickup; `r`
+reads the first scroll in your pack. At full HP, `p` uses a strength potion
+if available and otherwise saves your healing potions without spending a turn.
 
 ### MUD mode (`--mud`)
 
@@ -148,12 +153,12 @@ At full HP, `p` saves your healing potions and uses a strength potion if availab
 | `north` `south` `east` `west` (`n`/`s`/`e`/`w`) | Move |
 | `ne` `nw` `se` `sw` | Move diagonally |
 | `attack` / `a` | Attack an adjacent monster |
-| `down` / `descend`, `up` / `ascend` | Descend / ascend the stairs |
-| `drink` / `potion` | Drink a potion |
-| `read [scroll]` / `r [scroll]` | Read the first scroll or select by name, e.g. `read teleport` |
+| `down` / `descend` / `>`, `up` / `ascend` / `<` | Descend / ascend the stairs |
+| `drink` / `potion` / `p` | Drink a potion |
+| `read [scroll]` / `r [scroll]` | Read the first scroll or select by name, e.g. `read teleport`. An unmatched name uses no scroll and costs no turn. |
 | `inventory` / `i`, `score` | Inventory / score |
 | `scores` | View the local Hall of Fame |
-| `wait`, `rest` | Wait one turn / rest up to 10 turns |
+| `wait` / `.`, `rest` | Wait one turn / rest up to 10 turns |
 | `help` / `?`, `quit` / `q` | Help / quit |
 
 ## Glyphs
@@ -165,28 +170,29 @@ At full HP, `p` saves your healing potions and uses a strength potion if availab
 | `.` | Floor | `)` | Weapons (dagger to runeblade) |
 | `+` / `/` | Closed / open door | `[` | Armour (leather to dragon scale) |
 | `>` / `<` | Stairs down / up | `?` | Scrolls (mapping / teleport / fireball) |
-| `^` / `~` | Trap / healing spring | `"` | Amulet of Omarchy (Depth 10) |
+| `^` / `~` | Trap / healing spring | `"` | Amulet of Omarchy (Depth 10+) |
 | `r b g k s o w T D` | Monsters (rat to dragon) | | |
 
 ## Accessibility
 
 Colour is never the only signal: glyphs, the status line and the message
-log carry all the information in plain text. `--no-colour`, `NO_COLOR`,
-non-TTY output and `TERM=dumb` all give a clean monochrome game, and MUD
-mode is fully line-based for screen readers. Details in
-[ACCESSIBILITY.md](ACCESSIBILITY.md).
+log convey gameplay information in plain text. Use `--no-colour` for
+monochrome and `--mud` for line-based commands and screen-reader-friendly
+descriptions. Details in [ACCESSIBILITY.md](ACCESSIBILITY.md).
 
 ## Development
 
 ```sh
+python3 -m py_compile omarchy_rogue.py tests/test_omarchy_rogue.py
 python3 -m unittest discover -s tests -v   # test suite
 python3 omarchy_rogue.py --selftest        # built-in sanity checks
 python3 omarchy_rogue.py --demo --seed 42  # headless demo
 ```
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) and the
-[wiki](wiki/Home.md) ([Playing](wiki/Playing.md),
-[Development](wiki/Development.md)).
+[wiki pages in this repo](wiki/Home.md) ([Playing](wiki/Playing.md),
+[Development](wiki/Development.md)), also available on the
+[GitHub wiki](https://github.com/sumoward/omarchy-ascii-roguelike/wiki).
 
 ## Licence
 

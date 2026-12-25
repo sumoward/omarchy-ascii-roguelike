@@ -3,19 +3,21 @@
 ## The quest
 
 Descend through procedurally generated dungeons of rooms, corridors, closed
-doors (`+`), hidden traps (`^`), and healing springs (`~`). On **Depth 10**,
-claim the **Amulet of Omarchy (`"`)**, then climb back up the stairs (`<`) to
-Depth 1 and ascend into daylight for a **Grand Victory** (+2,000 bonus score) —
-or keep descending deeper for endless glory. Death is permanent: no saves, no
-reloads, just your entry in the local Hall of Fame.
+doors (`+`), hidden traps (`^`), and healing springs (`~`). On **Depth 10 or
+deeper**, claim the **Amulet of Omarchy (`"`)**, then climb back up the
+stairs (`<`) to Depth 1 and ascend into daylight for a **Grand Victory**.
+The Amulet is worth 2,000 bonus points if you escape and 500 if you carry
+it without escaping. You can also keep descending. Each stair trip
+generates a fresh floor, so the way back up won't retrace your route.
+Death is permanent: no saves or reloads.
 
 ## Line-of-sight fog of war
 
 True Bresenham raycast line-of-sight hides everything behind solid walls (`#`)
-and closed doors (`+`). Walk into a closed door to push it open (`/`). Terrain
-you have seen stays dimmed on the map, while monsters and loot are shown only
-when currently in sight. A **scroll of mapping (`?`)** reveals the entire level
-and every hidden trap on it.
+and closed doors (`+`). Bump a closed door to push it open (`/`), then move
+again to step through. Terrain you have seen stays on the map, while
+monsters and loot are shown only when currently in sight. A **scroll of
+mapping (`?`)** reveals the entire level and every hidden trap on it.
 
 ## Controls
 
@@ -38,20 +40,27 @@ and every hidden trap on it.
 | `q` / `Esc` | Quit |
 
 Blocked moves (walking into stone) cost no turn. Moving, opening doors,
-attacking, waiting, drinking, and reading all give monsters a turn. You also
-regenerate +1 HP naturally every 8 turns if you have not recently been hit.
-At full HP, `p` uses a strength potion if available and otherwise saves your
-healing potions. Mapping scrolls activate on pickup.
+attacking, waiting, and using a potion or scroll give monsters a turn.
+You regain 1 HP on every eighth turn if you have gone at least eight turns
+without taking damage. When injured, `p` prefers greater healing, then
+healing, then strength. At full HP it uses strength if available; otherwise
+it saves your healing potions without spending a turn. Mapping scrolls
+activate on pickup.
 
-Fullscreen play pauses if the terminal is smaller than 60 columns × 30 rows.
-Use Up/Down to scroll in overlays and any other key to return.
+Fullscreen play pauses below 60 columns × 30 rows. Resize to resume, or
+press `q` / `Esc` to quit. Use Up/Down to scroll in overlays and any other
+key to return. The message log opens at its newest entries.
 
 ### MUD mode (`--mud`)
 
-Typed commands: `look` (`l`), `map`, `north`/`south`/`east`/`west`
-(`n`/`s`/`e`/`w`), `ne`/`nw`/`se`/`sw`, `attack` (`a`), `down` (`>`),
+Typed commands: `look` (`l`, map plus a description), `map`,
+`north`/`south`/`east`/`west` (`n`/`s`/`e`/`w`), `ne`/`nw`/`se`/`sw`,
+`attack` (`a`), `down` (`>`),
 `up` (`<`), `drink` (`p`), `read [scroll]` (`r [scroll]`), `rest`, `wait` (`.`),
 `inventory` (`i`), `score`, `scores`, `help` (`?`), `quit` (`q`).
+
+Use `read` to use the first scroll in your pack, or `read teleport` to
+match part of a name. An unmatched name uses no scroll and spends no turn.
 
 ## Monsters
 
@@ -74,13 +83,13 @@ position briefly to pursue you around corners.
 
 | Glyph | Item | Effect |
 | --- | --- | --- |
-| `)` | Weapons (`dagger` → `short sword` → `long sword` → `battle axe` → `runeblade`) | Auto-equips upgrades (+1 to +8 Atk); weaker finds salvage for gold |
-| `[` | Armour (`leather` → `chain mail` → `plate mail` → `dragon scale`) | Auto-equips upgrades (+1 to +6 Def, +4 to +16 Max HP) |
+| `)` | Weapons (`dagger` → `short sword` → `long sword` → `battle axe` → `runeblade`) | Auto-equips upgrades (+1 to +8 Atk); weaker or equal finds salvage for gold |
+| `[` | Armour (`leather` → `chain mail` → `plate mail` → `dragon scale`) | Auto-equips upgrades (+1 to +6 Def, +4 to +16 Max HP); weaker or equal finds salvage for gold |
 | `!` | Potions | `healing` (+10 HP), `greater healing` (+22 HP), `strength` (+1 permanent Atk) |
 | `?` | Scrolls | `mapping` (reveals floor & traps), `teleportation`, `fireball` (blasts visible foes) |
 | `$` | Gold | Adds to score |
 | `~` | Healing spring | Walk onto it to heal +6 HP once |
-| `"` | Amulet of Omarchy | Found on Depth 10; carry back up to Depth 1 to win |
+| `"` | Amulet of Omarchy | Found on Depth 10 or deeper; ascend out of Depth 1 with it to win |
 
 ## Tactics
 
@@ -91,8 +100,13 @@ position briefly to pursue you around corners.
 
 ## Colour, accessibility & Hall of Fame
 
-Colours are on by default in a terminal and off automatically when output is
-piped, `TERM=dumb`, `NO_COLOR` is set, or `--no-colour` is passed. Completed
-runs are saved locally to `$XDG_DATA_HOME/omarchy-rogue/scores.json` (default:
-`~/.local/share/omarchy-rogue/scores.json`). View them via `H` or `--scores`;
-disable recording with `--no-save`.
+Use `--mud --no-colour` for line-based, monochrome play. By default colour
+is off when output is not a TTY, `TERM=dumb`, or `NO_COLOR` is set.
+`--colour` overrides those defaults, but `--no-colour` takes precedence.
+
+The Hall of Fame keeps the top 10 local runs, including runs you quit
+after at least one turn. Higher scores rank first; ties favour fewer
+turns. Scores go to `$XDG_DATA_HOME/omarchy-rogue/scores.json` if
+`XDG_DATA_HOME` is absolute, or `~/.local/share/omarchy-rogue/scores.json`
+otherwise. View them with `H` in curses, `scores` in MUD, or the
+`--scores` CLI flag. Use `--no-save` to skip recording a run.

@@ -12,8 +12,9 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   file atomically instead of overwriting it in place.
 - Pause play in undersized terminals, wrap status and messages, and use MUD
   mode when fullscreen play is unavailable.
-- Preserve healing potions at full HP and reject unknown scroll names without
-  using an item or spending a turn.
+- Preserve healing potions at full HP, show the result of drinking a potion
+  in MUD mode, and reject unknown scroll names without using an item or
+  spending a turn.
 - Keep dragons at endgame depths and reserve room for the unclaimed Amulet
   before spawning monsters.
 - Resolve the bar launcher's script relative to the widget. Run `--scores`
@@ -21,7 +22,8 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
-- Keyboard scrolling in curses overlays.
+- Keyboard scrolling in curses overlays; the message log opens at the
+  newest entries.
 
 ## [1.1.0] - 2026-12-22
 
@@ -61,6 +63,6 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   combat, XP, levels, permadeath, curses & MUD front-ends, ANSI colour policy,
   `--seed`, `--demo`, `--selftest`, and Omarchy plugin manifest.
 
-[Unreleased]: https://github.com/sumoward/omarchy-ascii-roguelike/compare/v1.1.0...HEAD
-[1.1.0]: https://github.com/sumoward/omarchy-ascii-roguelike/compare/v1.0.0...v1.1.0
-[1.0.0]: https://github.com/sumoward/omarchy-ascii-roguelike/releases/tag/v1.0.0
+[Unreleased]: https://github.com/sumoward/omarchy-ascii-roguelike/compare/c8683a26ed1295cb2e27aa176637485e53d09479...master
+[1.1.0]: https://github.com/sumoward/omarchy-ascii-roguelike/compare/53efe75e656857589b49f9e1b80f9409bfc3e7ff...c8683a26ed1295cb2e27aa176637485e53d09479
+[1.0.0]: https://github.com/sumoward/omarchy-ascii-roguelike/commit/53efe75e656857589b49f9e1b80f9409bfc3e7ff
