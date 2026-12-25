@@ -26,7 +26,7 @@ python3 -m unittest discover -s tests -v
 
 1. Open an issue first for anything larger than a bug fix, so we can agree
    on the shape of it.
-2. Branch from `main`, make your change, and add or update tests in
+2. Branch from `master`, make your change, and add or update tests in
    `tests/test_omarchy_rogue.py`.
 3. Run the full suite plus `python3 omarchy_rogue.py --selftest`.
    Use `--seed` to reproduce dungeon-specific bugs deterministically and

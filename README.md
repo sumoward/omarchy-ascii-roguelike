@@ -97,6 +97,8 @@ omarchy-rogue --help
 | --- | --- |
 | `--mud` | Line-based MUD mode instead of curses |
 | `--seed N` | Deterministic dungeon and combat from seed `N` |
+| `--scores` | Show the local Hall of Fame and exit |
+| `--no-save` | Do not record this run in the Hall of Fame |
 | `--no-colour` / `--no-color` | Disable ANSI colour |
 | `--colour` / `--color` | Force ANSI colour even when not a TTY |
 | `--demo` | Headless scripted playthrough, then exit |
@@ -105,7 +107,14 @@ omarchy-rogue --help
 
 Colour is also disabled automatically when the `NO_COLOR` environment
 variable is set (see [no-color.org](https://no-color.org)), when
-`TERM=dumb`, or when output is piped or redirected.
+`TERM=dumb`, or when output is piped or redirected. The game switches to
+MUD mode if curses is unavailable or either input or output is not a TTY.
+Fullscreen play needs at least **60 columns × 30 rows**; play pauses when
+the window is smaller.
+
+Scores are stored offline at `$XDG_DATA_HOME/omarchy-rogue/scores.json` if
+`XDG_DATA_HOME` is absolute, or at
+`~/.local/share/omarchy-rogue/scores.json` otherwise. There are no saved games.
 
 ## Controls
 
@@ -117,7 +126,7 @@ variable is set (see [no-color.org](https://no-color.org)), when
 | `y` `u` `b` `n` | Move diagonally (NW / NE / SW / SE) |
 | *(move into a monster)* | Attack it |
 | `.` | Wait a turn |
-| `R` | Rest until healed (stops if a monster enters sight) |
+| `R` | Rest up to 10 turns (stops when healed or a monster enters sight) |
 | `>` / `<` | Descend / ascend stairs |
 | `p` | Drink a potion |
 | `r` | Read a scroll |
@@ -127,18 +136,24 @@ variable is set (see [no-color.org](https://no-color.org)), when
 | `?` | Help overlay |
 | `q` / `Esc` | Quit |
 
+In overlays, use Up/Down to scroll and any other key to return. Mapping
+scrolls activate on pickup; `r` reads the first scroll in your pack.
+At full HP, `p` saves your healing potions and uses a strength potion if available.
+
 ### MUD mode (`--mud`)
 
 | Command | Action |
 | --- | --- |
-| `look` / `l`, `map` | Show the map and a text description |
+| `look` / `l`, `map` | Show the map (`look` also includes a text description) |
 | `north` `south` `east` `west` (`n`/`s`/`e`/`w`) | Move |
 | `ne` `nw` `se` `sw` | Move diagonally |
 | `attack` / `a` | Attack an adjacent monster |
-| `down` / `descend` | Descend the stairs |
-| `drink` / `potion` | Drink a healing potion |
+| `down` / `descend`, `up` / `ascend` | Descend / ascend the stairs |
+| `drink` / `potion` | Drink a potion |
+| `read [scroll]` / `r [scroll]` | Read the first scroll or select by name, e.g. `read teleport` |
 | `inventory` / `i`, `score` | Inventory / score |
-| `wait` / `rest` | Wait a turn |
+| `scores` | View the local Hall of Fame |
+| `wait`, `rest` | Wait one turn / rest up to 10 turns |
 | `help` / `?`, `quit` / `q` | Help / quit |
 
 ## Glyphs
@@ -178,7 +193,9 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) and the
 MIT — see [LICENSE](LICENSE). Copyright (c) 2026 Brian Ward.
 
 
-## Install and remove
+## Install and remove on Omarchy
+
+For Omarchy setups with the plugin CLI and Quickshell bar:
 
 ```sh
 omarchy plugin add https://github.com/sumoward/omarchy-ascii-roguelike.git --enable

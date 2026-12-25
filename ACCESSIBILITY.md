@@ -36,6 +36,8 @@ commands (`look`, `north`, `attack`, `drink`, `inventory`, `help`) and
 plain-text replies, including a spoken-style description of your position,
 health, nearby monsters and inventory. No cursor addressing, no colour
 requirement, nothing that needs a graphical terminal.
+MUD mode also starts automatically if fullscreen curses is not available,
+including when input or output is redirected or `TERM=dumb`.
 
 ## Keyboard
 
@@ -43,6 +45,10 @@ All input is keyboard-only, with both `hjkl` and arrow keys, `yubn`
 diagonals, and single-key actions. There are no timed inputs, no mouse
 requirement, and no key chords. Blocked moves cost no turn, so exploratory
 key presses are forgiving.
+
+Fullscreen play pauses below 60 columns × 30 rows. Resize to resume, or
+press `q` to quit. Use Up/Down to scroll overlays (help, inventory, message
+log, and scores) and any other key to return.
 
 ## Feedback
 

@@ -29,6 +29,8 @@ import json
 import os
 import random
 import sys
+import tempfile
+import textwrap
 from pathlib import Path
 
 __version__ = "1.1.0"
@@ -195,16 +197,39 @@ class Ent:
 
 
 def default_scores_path() -> Path:
-    xdg = os.environ.get("XDG_DATA_HOME")
-    base = Path(xdg) if xdg else Path.home() / ".local" / "share"
+    xdg = Path(os.environ.get("XDG_DATA_HOME", ""))
+    base = xdg if xdg.is_absolute() else Path.home() / ".local" / "share"
     return base / "omarchy-rogue" / "scores.json"
 
 
 class HighScoreBoard:
     """Offline local hall of fame (top 10 runs)."""
 
+    _COUNTS = ("score", "depth", "level", "kills", "gold", "turns")
+    _FIELDS = (*_COUNTS, "outcome", "cause", "seed")
+
     def __init__(self, entries=None):
-        self.entries = list(entries or [])
+        self.entries = sorted(
+            ({key: entry.get(key) for key in self._FIELDS}
+             for entry in entries or () if self._valid_entry(entry)),
+            key=self._rank,
+        )[:10]
+
+    @classmethod
+    def _valid_entry(cls, entry):
+        return (
+            isinstance(entry, dict)
+            and all(type(entry.get(key)) is int and entry[key] >= 0
+                    for key in cls._COUNTS)
+            and entry.get("outcome") in ("VICTORY", "DEAD", "QUIT")
+            and isinstance(entry.get("cause"), str)
+            and entry["cause"].isprintable()
+            and (entry.get("seed") is None or type(entry["seed"]) is int)
+        )
+
+    @staticmethod
+    def _rank(entry):
+        return -entry["score"], entry["turns"]
 
     @classmethod
     def load(cls, path: Path | None = None) -> "HighScoreBoard":
@@ -212,8 +237,8 @@ class HighScoreBoard:
         try:
             data = json.loads(target.read_text(encoding="utf-8"))
             if isinstance(data, list):
-                return cls(data[:10])
-        except (OSError, ValueError, TypeError):
+                return cls(data)
+        except (OSError, ValueError, RecursionError):
             pass
         return cls()
 
@@ -230,15 +255,28 @@ class HighScoreBoard:
             "seed": game.seed,
         }
         self.entries.append(entry)
-        self.entries.sort(key=lambda e: (-int(e.get("score", 0)), int(e.get("turns", 0))))
+        self.entries.sort(key=self._rank)
         self.entries = self.entries[:10]
         target = path or default_scores_path()
+        temporary = None
         try:
-            target.parent.mkdir(parents=True, exist_ok=True)
-            target.write_text(json.dumps(self.entries, indent=2) + "\n", encoding="utf-8")
+            target.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+            with tempfile.NamedTemporaryFile(
+                mode="w", encoding="utf-8", dir=target.parent, delete=False
+            ) as handle:
+                temporary = Path(handle.name)
+                json.dump(self.entries, handle, indent=2)
+                handle.write("\n")
+            temporary.replace(target)
             return True
         except OSError:
             return False
+        finally:
+            if temporary is not None:
+                try:
+                    temporary.unlink(missing_ok=True)
+                except OSError:
+                    pass
 
     def format_table(self) -> str:
         lines = ["Omarchy ASCII Roguelike — Hall of Fame", "=" * 46]
@@ -248,9 +286,9 @@ class HighScoreBoard:
         lines.append(f"{'#':>2}  {'Score':>6}  {'Depth':>5}  {'Lv':>2}  {'Kills':>5}  {'Status':<8}  Notes")
         for idx, e in enumerate(self.entries, 1):
             lines.append(
-                f"{idx:>2}  {e.get('score', 0):>6}  {e.get('depth', 1):>5}  "
-                f"{e.get('level', 1):>2}  {e.get('kills', 0):>5}  "
-                f"{str(e.get('outcome', '')):<8}  {e.get('cause', '')}"
+                f"{idx:>2}  {e['score']:>6}  {e['depth']:>5}  "
+                f"{e['level']:>2}  {e['kills']:>5}  "
+                f"{e['outcome']:<8}  {e['cause']}"
             )
         return "\n".join(lines)
 
@@ -385,9 +423,14 @@ class Game:
         self.monsters = []
         self.items = {}
         self.traps = {}
+        if self.depth >= AMULET_DEPTH and not self.has_amulet:
+            p = self.free()
+            if p is not None:
+                self.items[p] = ('"', "Amulet of Omarchy")
+
         max_species = min(2 + self.depth, len(MONSTERS))
-        min_species = max(0, self.depth - 4)
-        pool = MONSTERS[min_species:max_species] or MONSTERS[:max_species]
+        min_species = min(max_species - 1, max(0, self.depth - 4))
+        pool = MONSTERS[min_species:max_species]
         for _ in range(4 + self.depth * 2):
             p = self.free()
             if p is None:
@@ -402,12 +445,6 @@ class Game:
             if p is None:
                 break
             self.items[p] = self._roll_loot()
-
-        # Amulet of Omarchy on AMULET_DEPTH (if not yet claimed).
-        if self.depth >= AMULET_DEPTH and not self.has_amulet:
-            p = self.free()
-            if p is not None:
-                self.items[p] = ('"', "Amulet of Omarchy")
 
         # Occasional healing fountain (~) in a room.
         if self.rng.random() < 0.65:
@@ -901,7 +938,14 @@ class Game:
     def drink(self):
         if self.dead or self.won:
             return
-        for preferred in ("greater healing potion", "healing potion", "potion of strength"):
+        if self.php == self.pmax and self.potions():
+            if "potion of strength" not in self.inv:
+                self.say("Already at full health; you save your healing potions.")
+                return
+            preferred_potions = ("potion of strength",)
+        else:
+            preferred_potions = ("greater healing potion", "healing potion", "potion of strength")
+        for preferred in preferred_potions:
             if preferred in self.inv:
                 self.inv.remove(preferred)
                 if preferred == "potion of strength":
@@ -924,12 +968,13 @@ class Game:
         if not scrolls:
             self.say("No scrolls in your pack. Look for ? on the floor.")
             return
-        chosen = None
+        chosen = scrolls[0]
         if name:
             low = name.strip().lower()
             chosen = next((s for s in scrolls if low in s), None)
-        if chosen is None:
-            chosen = scrolls[0]
+            if chosen is None:
+                self.say("No matching scroll. Available: " + ", ".join(dict.fromkeys(scrolls)) + ".")
+                return
         self.inv.remove(chosen)
         if chosen == "scroll of teleportation":
             dest = self.free()
@@ -988,20 +1033,39 @@ class Game:
 # ---------------------------------------------------------------------------
 # Front-ends
 # ---------------------------------------------------------------------------
-def _show_overlay(std, title, lines):
-    """Display a clean modal text overlay until any key is pressed."""
-    std.erase()
-    height, width = std.getmaxyx()
-    try:
-        std.addstr(0, 0, title[:width - 1], 0)
-        std.addstr(1, 0, ("-" * min(len(title), width - 1)))
-        for idx, line in enumerate(lines[:max(0, height - 4)], start=2):
-            std.addstr(idx, 0, line[:width - 1])
-        std.addstr(min(height - 1, len(lines) + 3), 0, "Press any key to return...")
-    except Exception:
-        pass
-    std.refresh()
-    std.getch()
+def _show_overlay(std, title, lines, curses, *, start_at_end=False):
+    """Display a modal text overlay with keyboard scrolling."""
+    start = None if start_at_end else 0
+    while True:
+        std.erase()
+        height, width = std.getmaxyx()
+        rows = ([row for line in lines
+                 for row in (textwrap.wrap(line, width - 1) or [""])]
+                if width > 1 else [])
+        page = max(1, height - 3)
+        last = max(0, len(rows) - page)
+        start = last if start is None else min(start, last)
+        if width > 1 and height >= 4:
+            std.addstr(0, 0, title[:width - 1])
+            std.addstr(1, 0, "-" * min(len(title), width - 1))
+            for idx, line in enumerate(rows[start:start + page], start=2):
+                std.addstr(idx, 0, line)
+            hint = "Up/Down to scroll; any other key to return." if last else "Press any key to return."
+            std.addstr(height - 1, 0, hint[:width - 1])
+        std.refresh()
+        key = std.getch()
+        if key == curses.KEY_DOWN:
+            start = min(start + 1, last)
+        elif key == curses.KEY_UP:
+            start = max(start - 1, 0)
+        elif key != curses.KEY_RESIZE:
+            return
+
+
+def _record_run(game, save_scores):
+    if save_scores and (game.turn > 0 or game.dead or game.won):
+        if not HighScoreBoard.load().record(game):
+            print("Could not save this run to the Hall of Fame.", file=sys.stderr)
 
 
 def rogue(game, save_scores=True):
@@ -1010,6 +1074,11 @@ def rogue(game, save_scores=True):
         import curses
     except ImportError:
         print("curses unavailable; falling back to MUD mode.")
+        return mud(game, save_scores=save_scores)
+    try:
+        curses.setupterm()
+    except curses.error:
+        print("Terminal capabilities unavailable; falling back to MUD mode.")
         return mud(game, save_scores=save_scores)
 
     pair_defs = {
@@ -1035,7 +1104,10 @@ def rogue(game, save_scores=True):
     }
 
     def main_curses(std):
-        curses.curs_set(0)
+        try:
+            curses.curs_set(0)
+        except curses.error:
+            pass
         std.keypad(True)
         pairs = {}
         if game.colour and curses.has_colors():
@@ -1046,6 +1118,10 @@ def rogue(game, save_scores=True):
             except curses.error:
                 bg = curses.COLOR_BLACK
             for i, (style, (fg, _bold)) in enumerate(pair_defs.items(), 1):
+                if i >= curses.COLOR_PAIRS:
+                    break
+                if fg >= curses.COLORS:
+                    continue
                 curses.init_pair(i, fg, bg)
                 pairs[style] = i
         keys = {
@@ -1059,9 +1135,13 @@ def rogue(game, save_scores=True):
         while True:
             height, width = std.getmaxyx()
             std.erase()
-            if height < H + 8 or width < W:
-                std.addstr(0, 0, f"Terminal too small: need {W}x{H + 8}, "
-                                 f"have {width}x{height}. Resize or q to quit.")
+            too_small = height < H + 8 or width < W
+            finished = game.dead or game.won
+            if too_small:
+                notice = f"Need {W}x{H + 8} ({width}x{height} now). Resize or q to quit."
+                if width > 1:
+                    for i, line in enumerate(textwrap.wrap(notice, width - 1)[:height]):
+                        std.addstr(i, 0, line)
             else:
                 for y, row in enumerate(game.render_cells()):
                     for x, (ch, style) in enumerate(row):
@@ -1082,14 +1162,23 @@ def rogue(game, save_scores=True):
                 attr = curses.A_BOLD
                 if status_style in pairs:
                     attr |= curses.color_pair(pairs[status_style])
-                std.addstr(H, 0, game.status_line()[:width - 1], attr)
-                for i, msg in enumerate(game.log):
-                    std.addstr(H + 1 + i, 0, msg[:width - 1])
-                if game.dead or game.won:
-                    std.addstr(H + 7, 0, "Press any key to exit.")
+                status = textwrap.wrap(game.status_line(), width - 1)
+                output = [(line, attr) for line in status]
+                log_rows = height - H - len(output) - finished
+                if log_rows > 0:
+                    log = [line for msg in game.log for line in textwrap.wrap(msg, width - 1)]
+                    output.extend((line, 0) for line in log[-log_rows:])
+                if finished:
+                    output.append(("Press any key to exit.", 0))
+                for i, (line, style) in enumerate(output[:height - H], start=H):
+                    std.addstr(i, 0, line[:width - 1], style)
             std.refresh()
             c = std.getch()
-            if game.dead or game.won or c in (ord("q"), 27):
+            if c in (ord("q"), 27):
+                break
+            if c == curses.KEY_RESIZE or too_small:
+                continue
+            if finished:
                 break
             if c in keys:
                 game.move(*keys[c])
@@ -1114,18 +1203,20 @@ def rogue(game, save_scores=True):
                     "",
                     "Pack (p = drink potion, r = read scroll):",
                 ] + ([f"  - {item}" for item in game.inv] or ["  (empty)"])
-                _show_overlay(std, "Inventory & Equipment", lines)
+                _show_overlay(std, "Inventory & Equipment", lines, curses)
             elif c == ord("m"):
-                _show_overlay(std, "Recent Message Log", game.history[-18:])
+                _show_overlay(std, "Recent Message Log", game.history, curses, start_at_end=True)
             elif c == ord("H"):
                 board = HighScoreBoard.load()
-                _show_overlay(std, "Hall of Fame", board.format_table().splitlines())
+                _show_overlay(std, "Hall of Fame", board.format_table().splitlines(), curses)
             elif c == ord("?"):
-                _show_overlay(std, "Omarchy ASCII Roguelike — Help", HELP.splitlines())
+                _show_overlay(std, "Omarchy ASCII Roguelike — Help", HELP.splitlines(), curses)
 
-    curses.wrapper(main_curses)
-    if save_scores and (game.turn > 0 or game.dead or game.won):
-        HighScoreBoard.load().record(game)
+    try:
+        curses.wrapper(main_curses)
+    except KeyboardInterrupt:
+        print()
+    _record_run(game, save_scores)
 
 
 def mud(game, save_scores=True):
@@ -1144,6 +1235,9 @@ def mud(game, save_scores=True):
         except (EOFError, KeyboardInterrupt):
             print()
             break
+        if not cmd:
+            continue
+        verb, *arguments = cmd.split(maxsplit=1)
         if cmd in ("quit", "q", "exit"):
             break
         elif cmd in dirs:
@@ -1167,10 +1261,9 @@ def mud(game, save_scores=True):
             print(game.render())
         elif cmd in ("drink", "potion", "p"):
             game.drink()
-            print(game.describe())
-        elif cmd == "read" or cmd.startswith("read ") or cmd == "r":
-            arg = cmd.partition(" ")[2] if " " in cmd else None
-            game.read_scroll(arg)
+            print(game.render())
+        elif verb in ("read", "r"):
+            game.read_scroll(*arguments)
             print(game.render())
         elif cmd in ("inventory", "i", "inv"):
             print(game.describe())
@@ -1189,14 +1282,9 @@ def mud(game, save_scores=True):
             print(HELP)
         elif cmd == "map":
             print(game.render())
-        elif cmd == "":
-            continue
         else:
             print("Unknown command. Type 'help'.")
-    if game.dead or game.won:
-        print(game.render())
-    if save_scores and (game.turn > 0 or game.dead or game.won):
-        HighScoreBoard.load().record(game)
+    _record_run(game, save_scores)
 
 
 # ---------------------------------------------------------------------------
@@ -1305,10 +1393,13 @@ def main(argv=None):
         return demo(args.seed, colour=colour)
     game = Game(args.seed, colour=colour)
     save = not args.no_save
-    if args.mud or not sys.stdin.isatty():
+    curses_terminal = (
+        sys.stdin.isatty() and sys.stdout.isatty()
+        and os.environ.get("TERM") not in (None, "", "dumb")
+    )
+    if args.mud or not curses_terminal:
         if not args.mud:
-            print("(stdin is not a TTY; using MUD mode. "
-                  "Run in a terminal for the curses game.)")
+            print("(No compatible interactive terminal; using MUD mode.)")
         mud(game, save_scores=save)
     else:
         rogue(game, save_scores=save)
