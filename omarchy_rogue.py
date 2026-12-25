@@ -1033,9 +1033,9 @@ class Game:
 # ---------------------------------------------------------------------------
 # Front-ends
 # ---------------------------------------------------------------------------
-def _show_overlay(std, title, lines, curses):
+def _show_overlay(std, title, lines, curses, *, start_at_end=False):
     """Display a modal text overlay with keyboard scrolling."""
-    start = 0
+    start = None if start_at_end else 0
     while True:
         std.erase()
         height, width = std.getmaxyx()
@@ -1044,7 +1044,7 @@ def _show_overlay(std, title, lines, curses):
                 if width > 1 else [])
         page = max(1, height - 3)
         last = max(0, len(rows) - page)
-        start = min(start, last)
+        start = last if start is None else min(start, last)
         if width > 1 and height >= 4:
             std.addstr(0, 0, title[:width - 1])
             std.addstr(1, 0, "-" * min(len(title), width - 1))
@@ -1205,7 +1205,7 @@ def rogue(game, save_scores=True):
                 ] + ([f"  - {item}" for item in game.inv] or ["  (empty)"])
                 _show_overlay(std, "Inventory & Equipment", lines, curses)
             elif c == ord("m"):
-                _show_overlay(std, "Recent Message Log", game.history, curses)
+                _show_overlay(std, "Recent Message Log", game.history, curses, start_at_end=True)
             elif c == ord("H"):
                 board = HighScoreBoard.load()
                 _show_overlay(std, "Hall of Fame", board.format_table().splitlines(), curses)

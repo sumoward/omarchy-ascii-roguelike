@@ -418,6 +418,24 @@ class TestTerminalModes(unittest.TestCase):
         rogue._show_overlay(screen, "Inventory", ["one", "two", "three"], curses)
         self.assertIn(mock.call(3, 0, "three"), screen.addstr.call_args_list)
 
+    @unittest.skipIf(curses is None, "curses not installed")
+    def test_message_log_opens_on_the_newest_entries(self):
+        screen = mock.Mock()
+        screen.getmaxyx.return_value = 30, 60
+        screen.getch.side_effect = [ord("m"), curses.KEY_UP, 27, ord("q")]
+        g = Game(42)
+        g.history = [f"History entry {number}" for number in range(60)]
+        with (
+            mock.patch("curses.setupterm"),
+            mock.patch("curses.curs_set"),
+            mock.patch("curses.wrapper", side_effect=lambda run: run(screen)),
+        ):
+            rogue.rogue(g, save_scores=False)
+        calls = screen.addstr.call_args_list
+        self.assertIn(mock.call(28, 0, "History entry 59"), calls)
+        self.assertIn(mock.call(2, 0, "History entry 32"), calls)
+        self.assertNotIn(mock.call(2, 0, "History entry 0"), calls)
+
     def test_mud_prints_drink_feedback_and_accepts_named_scroll_alias(self):
         g = Game(42)
         g.monsters = []
