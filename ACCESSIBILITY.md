@@ -48,9 +48,10 @@ diagonals, and single-key actions. There are no timed inputs, no mouse
 requirement, and no key chords. Blocked moves cost no turn, so exploratory
 key presses are forgiving.
 
-Fullscreen play pauses below 60 columns × 30 rows. Resize to resume, or
-press `q` or `Esc` to quit. Use Up/Down to scroll overlays (help,
-inventory, message log, and scores) and any other key to return.
+Fullscreen play pauses below 60 columns × 30 rows and closes any open
+overlay. Resize to resume, or press `q` or `Esc` to quit. Use Up/Down to
+scroll an overlay when its contents don't fit and any other key to return.
+If the contents fit, any key returns.
 
 ## Feedback
 

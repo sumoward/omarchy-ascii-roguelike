@@ -47,9 +47,11 @@ healing, then strength. At full HP it uses strength if available; otherwise
 it saves your healing potions without spending a turn. Mapping scrolls
 activate on pickup.
 
-Fullscreen play pauses below 60 columns × 30 rows. Resize to resume, or
-press `q` / `Esc` to quit. Use Up/Down to scroll in overlays and any other
-key to return. The message log opens at its newest entries.
+Fullscreen play pauses below 60 columns × 30 rows and closes any open
+overlay. Resize to resume, or press `q` / `Esc` to quit. Use Up/Down to
+scroll an overlay when its contents don't fit and any other key to return.
+If the contents fit, any key returns. The message log opens at its newest
+entries.
 
 ### MUD mode (`--mud`)
 

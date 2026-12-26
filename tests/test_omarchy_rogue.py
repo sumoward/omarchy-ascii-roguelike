@@ -413,10 +413,60 @@ class TestTerminalModes(unittest.TestCase):
     @unittest.skipIf(curses is None, "curses not installed")
     def test_overlay_scrolls_to_lines_below_the_initial_screen(self):
         screen = mock.Mock()
-        screen.getmaxyx.return_value = 5, 60
+        screen.getmaxyx.return_value = 30, 60
         screen.getch.side_effect = [curses.KEY_DOWN, curses.KEY_RESIZE, ord("q")]
-        rogue._show_overlay(screen, "Inventory", ["one", "two", "three"], curses)
-        self.assertIn(mock.call(3, 0, "three"), screen.addstr.call_args_list)
+        lines = [f"Line {number}" for number in range(1, 29)]
+        rogue._show_overlay(screen, "Inventory", lines, curses)
+        self.assertIn(mock.call(28, 0, "Line 28"), screen.addstr.call_args_list)
+
+    @unittest.skipIf(curses is None, "curses not installed")
+    def test_resize_during_overlay_returns_to_pause_screen(self):
+        full = (30, 60)
+        for small, keys, sizes, turns in (
+            ((30, 59), [ord("q")], [], 0),
+            ((29, 60), [27], [], 0),
+            ((24, 50), [ord("."), curses.KEY_RESIZE, ord("."), ord("q")],
+             [(24, 50), full, full], 1),
+        ):
+            with self.subTest(size=small, keys=keys):
+                screen = mock.Mock()
+                screen.getmaxyx.side_effect = [full, full, small, small, *sizes]
+                screen.getch.side_effect = [ord("m"), curses.KEY_RESIZE, *keys]
+                g = Game(42)
+                g.monsters = []
+                with (
+                    mock.patch("curses.setupterm"),
+                    mock.patch("curses.curs_set"),
+                    mock.patch("curses.wrapper", side_effect=lambda run: run(screen)),
+                ):
+                    rogue.rogue(g, save_scores=False)
+                calls = screen.addstr.call_args_list
+                self.assertEqual(calls.count(mock.call(0, 0, "Recent Message Log")), 1)
+                self.assertTrue(any("Need 60x30" in call.args[2] for call in calls))
+                self.assertEqual(g.turn, turns)
+
+    @unittest.skipIf(curses is None, "curses not installed")
+    def test_arrows_dismiss_non_scrollable_overlays(self):
+        for opening, title in (
+            ("?", "Omarchy ASCII Roguelike — Help"),
+            ("i", "Inventory & Equipment"),
+            ("H", "Hall of Fame"),
+        ):
+            for arrow in (curses.KEY_UP, curses.KEY_DOWN):
+                with self.subTest(overlay=opening, arrow=arrow):
+                    screen = mock.Mock()
+                    screen.getmaxyx.return_value = 30, 60
+                    screen.getch.side_effect = [ord(opening), arrow, ord("q")]
+                    with (
+                        mock.patch("curses.setupterm"),
+                        mock.patch("curses.curs_set"),
+                        mock.patch("curses.wrapper", side_effect=lambda run: run(screen)),
+                        mock.patch.object(HighScoreBoard, "load", return_value=HighScoreBoard()),
+                    ):
+                        rogue.rogue(Game(42), save_scores=False)
+                    calls = screen.addstr.call_args_list
+                    self.assertEqual(calls.count(mock.call(0, 0, title)), 1)
+                    self.assertIn(mock.call(29, 0, "Press any key to return."), calls)
 
     @unittest.skipIf(curses is None, "curses not installed")
     def test_message_log_opens_on_the_newest_entries(self):
