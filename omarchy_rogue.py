@@ -41,6 +41,7 @@ __all__ = [
 ]
 
 W, H = 60, 22  # dungeon width / height in cells
+MIN_TERMINAL_HEIGHT = H + 8
 AMULET_DEPTH = 10
 
 # (glyph, name, hit points, attack, xp value)
@@ -1037,28 +1038,31 @@ def _show_overlay(std, title, lines, curses, *, start_at_end=False):
     """Display a modal text overlay with keyboard scrolling."""
     start = None if start_at_end else 0
     while True:
-        std.erase()
         height, width = std.getmaxyx()
-        rows = ([row for line in lines
-                 for row in (textwrap.wrap(line, width - 1) or [""])]
-                if width > 1 else [])
-        page = max(1, height - 3)
+        if height < MIN_TERMINAL_HEIGHT or width < W:
+            return
+        std.erase()
+        rows = [row for line in lines
+                for row in (textwrap.wrap(line, width - 1) or [""])]
+        page = height - 3
         last = max(0, len(rows) - page)
         start = last if start is None else min(start, last)
-        if width > 1 and height >= 4:
-            std.addstr(0, 0, title[:width - 1])
-            std.addstr(1, 0, "-" * min(len(title), width - 1))
-            for idx, line in enumerate(rows[start:start + page], start=2):
-                std.addstr(idx, 0, line)
-            hint = "Up/Down to scroll; any other key to return." if last else "Press any key to return."
-            std.addstr(height - 1, 0, hint[:width - 1])
+        std.addstr(0, 0, title[:width - 1])
+        std.addstr(1, 0, "-" * min(len(title), width - 1))
+        for idx, line in enumerate(rows[start:start + page], start=2):
+            std.addstr(idx, 0, line)
+        hint = ("Up/Down to scroll; any other key to return."
+                if last else "Press any key to return.")
+        std.addstr(height - 1, 0, hint[:width - 1])
         std.refresh()
         key = std.getch()
-        if key == curses.KEY_DOWN:
+        if key == curses.KEY_RESIZE:
+            continue
+        if last and key == curses.KEY_DOWN:
             start = min(start + 1, last)
-        elif key == curses.KEY_UP:
+        elif last and key == curses.KEY_UP:
             start = max(start - 1, 0)
-        elif key != curses.KEY_RESIZE:
+        else:
             return
 
 
@@ -1135,10 +1139,10 @@ def rogue(game, save_scores=True):
         while True:
             height, width = std.getmaxyx()
             std.erase()
-            too_small = height < H + 8 or width < W
+            too_small = height < MIN_TERMINAL_HEIGHT or width < W
             finished = game.dead or game.won
             if too_small:
-                notice = f"Need {W}x{H + 8} ({width}x{height} now). Resize or q to quit."
+                notice = f"Need {W}x{MIN_TERMINAL_HEIGHT} ({width}x{height} now). Resize or q to quit."
                 if width > 1:
                     for i, line in enumerate(textwrap.wrap(notice, width - 1)[:height]):
                         std.addstr(i, 0, line)

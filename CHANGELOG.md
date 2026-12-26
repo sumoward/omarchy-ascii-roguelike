@@ -12,6 +12,8 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   file atomically instead of overwriting it in place.
 - Pause play in undersized terminals, wrap status and messages, and use MUD
   mode when fullscreen play is unavailable.
+- Close overlays when the terminal becomes too small, and let arrow keys
+  dismiss overlays that don't scroll.
 - Preserve healing potions at full HP, show the result of drinking a potion
   in MUD mode, and reject unknown scroll names without using an item or
   spending a turn.

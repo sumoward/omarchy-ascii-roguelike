@@ -112,7 +112,8 @@ By default, colour is disabled when `NO_COLOR` is set (see
 The game falls back to MUD mode if either input or output is not a TTY,
 `TERM` is unset, empty or `dumb`, or curses or terminal capabilities are
 unavailable. Fullscreen play needs at least **60 columns × 30 rows**; play
-pauses below that size. Resize to resume, or press `q` / `Esc` to quit.
+pauses below that size and closes any open overlay. Resize to resume, or
+press `q` / `Esc` to quit.
 
 Scores are stored offline at `$XDG_DATA_HOME/omarchy-rogue/scores.json` if
 `XDG_DATA_HOME` is absolute, or at
@@ -140,8 +141,9 @@ at least one turn can also record a run. There are no saved games.
 | `?` | Help overlay |
 | `q` / `Esc` | Quit |
 
-In overlays, use Up/Down to scroll and any other key to return. The message
-log opens at the newest entries. Mapping scrolls activate on pickup; `r`
+When an overlay can scroll, use Up/Down to scroll and any other key to
+return. Otherwise any key returns. The message log opens at the newest
+entries. Mapping scrolls activate on pickup; `r`
 reads the first scroll in your pack. At full HP, `p` uses a strength potion
 if available and otherwise saves your healing potions without spending a turn.
 
